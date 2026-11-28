@@ -16,7 +16,7 @@ jobs:
         run: |
           go mod init voip-service
           go get github.com/purpshell/meowcaller@latest
-          go get go.mau.fi/whatsmeow@latest
+          go get github.com/polymorfa/hypermeow@latest
           go get modernc.org/sqlite@latest
           go mod tidy
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o voip-bridge-amd64 main.go
