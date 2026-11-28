@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	whatsmeow "github.com/polymorfa/hypermeow"
+	"github.com/polymorfa/hypermeow/store/sqlstore"
+	waLog "github.com/polymorfa/hypermeow/util/log"
 	"github.com/purpshell/meowcaller"
-	"go.mau.fi/whatsmeow"
-	"go.mau.fi/whatsmeow/store/sqlstore"
-	waLog "go.mau.fi/whatsmeow/util/log"
 	_ "modernc.org/sqlite"
 )
 
@@ -42,6 +42,8 @@ func main() {
 
 	clientLog := waLog.Stdout("Client", "WARN", true)
 	waClient := whatsmeow.NewClient(deviceStore, clientLog)
+
+	// Wajib inisialisasi meowcaller sebelum waClient.Connect()
 	caller := meowcaller.NewClient(waClient)
 
 	if err := waClient.Connect(); err != nil {
@@ -80,30 +82,32 @@ func main() {
 		}
 
 		go func(phone, audioPath string) {
-			defer os.Remove(audioPath)
-
-			callCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+			callCtx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
 			defer cancel()
 
 			call, err := caller.Call(callCtx, phone)
 			if err != nil {
 				fmt.Println("[VOIP] Gagal menelepon:", err)
+				_ = os.Remove(audioPath)
 				return
 			}
 
 			mp3, err := meowcaller.MP3File(audioPath)
 			if err != nil {
 				fmt.Println("[VOIP] Gagal membaca MP3:", err)
+				_ = call.Hangup()
+				_ = os.Remove(audioPath)
 				return
 			}
 
-			call.Play(mp3)
+			// Otomatis matikan telepon dan hapus file MP3 setelah lagu selesai
+			player := call.Play(mp3)
+			player.OnFinish(func() {
+				_ = call.Hangup()
+				_ = os.Remove(audioPath)
+			})
 		}(req.Phone, req.FilePath)
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "calling"})
-	})
-
-	fmt.Println("[VOIP] Bridge aktif di http://127.0.0.1:8085")
-	http.ListenAndServe("127.0.0.1:8085", nil)
-}
+		json
+		
