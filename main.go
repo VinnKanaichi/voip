@@ -42,8 +42,6 @@ func main() {
 
 	clientLog := waLog.Stdout("Client", "WARN", true)
 	waClient := whatsmeow.NewClient(deviceStore, clientLog)
-
-	// Wajib inisialisasi meowcaller sebelum waClient.Connect()
 	caller := meowcaller.NewClient(waClient)
 
 	if err := waClient.Connect(); err != nil {
@@ -100,7 +98,6 @@ func main() {
 				return
 			}
 
-			// Otomatis matikan telepon dan hapus file MP3 setelah lagu selesai
 			player := call.Play(mp3)
 			player.OnFinish(func() {
 				_ = call.Hangup()
@@ -109,5 +106,9 @@ func main() {
 		}(req.Phone, req.FilePath)
 
 		w.Header().Set("Content-Type", "application/json")
-		json
-		
+		json.NewEncoder(w).Encode(map[string]string{"status": "calling"})
+	})
+
+	fmt.Println("[VOIP] Bridge aktif di http://127.0.0.1:8085")
+	http.ListenAndServe("127.0.0.1:8085", nil)
+}
