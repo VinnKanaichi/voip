@@ -1,0 +1,28 @@
+name: Build VoIP Bridge
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Download Dependencies & Build
+        run: |
+          go mod init voip-service
+          go get github.com/purpshell/meowcaller@latest
+          go get go.mau.fi/whatsmeow@latest
+          go get modernc.org/sqlite@latest
+          go mod tidy
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o voip-bridge-amd64 main.go
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o voip-bridge-arm64 main.go
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voip-binaries
+          path: voip-bridge-*
+          
